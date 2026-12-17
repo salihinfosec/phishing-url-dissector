@@ -1,0 +1,312 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0f172a">
+<meta name="description" content="A local educational tool for understanding URL structure and common phishing warning signs.">
+<title>Phishing URL Dissector</title>
+<style>
+:root{color-scheme:dark;--bg:#0f172a;--panel:#1e293b;--panel2:#0b1220;--line:#334155;--text:#e5edf8;--muted:#9aabc1;--blue:#38bdf8;--green:#34d399;--yellow:#fbbf24;--red:#fb7185}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:16px/1.55 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+header,footer{background:var(--panel2);text-align:center;padding:24px 16px;border-bottom:1px solid var(--line)}
+h1{margin:0;font-size:clamp(1.7rem,4vw,2.5rem)}h1 span{color:var(--blue)}header p{margin:8px auto 0;max-width:760px;color:var(--muted)}
+main{width:min(1050px,100%);margin:auto;padding:20px;display:grid;gap:18px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px;min-width:0}
+h2{font-size:1.08rem;margin:0 0 14px}.tag{font-size:.7rem;color:var(--blue);border:1px solid #25617a;border-radius:30px;padding:3px 8px;margin-left:6px}
+label{display:block;color:var(--muted);font-size:.86rem;margin-bottom:6px}
+.inputrow{display:flex;gap:8px;flex-wrap:wrap}
+input,textarea{min-width:0;flex:1;width:100%;background:var(--panel2);border:1px solid var(--line);border-radius:9px;color:var(--text);padding:12px;font: .95rem ui-monospace,monospace}
+button{border:1px solid transparent;border-radius:9px;padding:10px 14px;font-weight:650;cursor:pointer}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid #38bdf888;outline-offset:2px}
+.primary{background:var(--blue);color:#082032}.secondary{background:var(--panel2);border-color:var(--line);color:var(--text)}.paste{background:#082f49;color:#7dd3fc;border-color:#075985}
+#status{min-height:1.5em;color:var(--muted);font-size:.86rem;margin:8px 0}
+.samples{display:flex;flex-wrap:wrap;gap:8px}.samples button{font-size:.78rem;padding:8px 10px}
+#pasteFallback{display:none;margin-top:12px;padding:12px;background:var(--panel2);border:1px dashed #64748b;border-radius:10px}
+#pasteFallback.visible{display:block}#pasteFallback p{margin:0 0 8px;color:var(--muted);font-size:.84rem}
+#pasteText{min-height:76px;resize:vertical;margin-bottom:8px}
+.anatomy{min-height:50px;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:12px;overflow-wrap:anywhere;font: .92rem/2 ui-monospace,monospace}
+.segment{padding:4px 5px;border-radius:5px}.scheme{color:#6ee7b7;background:#064e3b66}.sub{color:#fde68a;background:#78350f66}.domain{color:#7dd3fc;background:#0c4a6e88}.path{color:#e9d5ff;background:#581c8780}.query{color:#fda4af;background:#88133766}
+.details{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:9px;margin-top:10px}
+.detail{background:var(--panel2);border:1px solid var(--line);border-radius:9px;padding:10px;min-width:0}.detail small{display:block;color:var(--muted);font-size:.68rem;text-transform:uppercase}.detail span{display:block;overflow-wrap:anywhere;font: .84rem ui-monospace,monospace;margin-top:4px}
+.columns{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px}
+.scoreline{display:flex;align-items:center;justify-content:space-between}.score{font:700 1.8rem ui-monospace,monospace}
+.meter{height:12px;background:var(--panel2);border:1px solid var(--line);border-radius:20px;overflow:hidden;margin:10px 0}.fill{height:100%;width:0;background:var(--green);transition:width .2s}
+.verdict{padding:12px;border-radius:9px;background:var(--panel2);border:1px solid var(--line)}.good{color:var(--green)}.warn{color:var(--yellow)}.bad{color:var(--red)}
+ul{list-style:none;padding:0;margin:0;display:grid;gap:8px}.finding{background:var(--panel2);border:1px solid var(--line);border-left:4px solid var(--blue);border-radius:8px;padding:10px;font-size:.86rem}.finding strong{display:block}.finding.high{border-left-color:var(--red)}.finding.medium{border-left-color:var(--yellow)}.finding.low{border-left-color:var(--green)}
+.note{color:var(--muted);font-size:.8rem}footer{border-top:1px solid var(--line);border-bottom:0;color:var(--muted);font-size:.82rem}
+@media(max-width:560px){main{padding:12px}.card{padding:14px}.inputrow{display:grid}.inputrow button{width:100%}}
+</style>
+</head>
+<body>
+<header>
+<h1>Phishing <span>URL Dissector</span></h1>
+<p>Inspect a URL's structure and learn to recognize common warning signs. All analysis runs locally in your browser.</p>
+</header>
+<main>
+<section class="card">
+<h2>1. Inspect a URL <span class="tag">LOCAL ANALYSIS</span></h2>
+<label for="urlInput">Target URL</label>
+<div class="inputrow">
+<input id="urlInput" type="text" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://example.com">
+<button class="paste" id="pasteBtn" type="button">Paste URL</button>
+<button class="primary" id="analyzeBtn" type="button">Dissect URL</button>
+</div>
+<div id="status" role="status" aria-live="polite">Enter a URL, paste one, or select a sample.</div>
+<div id="pasteFallback">
+<p>Clipboard access was blocked. Paste into this box using Ctrl+V or your device's Paste menu, then select Use pasted URL.</p>
+<textarea id="pasteText" placeholder="Paste URL here..."></textarea>
+<button class="primary" id="usePastedBtn" type="button">Use pasted URL</button>
+<button class="secondary" id="closePasteBtn" type="button">Cancel</button>
+</div>
+<div class="samples">
+<button class="secondary" data-sample="https://github.com/login" type="button">Safe example: GitHub</button>
+<button class="secondary" data-sample="https://paypal.com.security-check.example.invalid/login" type="button">Misleading subdomain</button>
+<button class="secondary" data-sample="http://192.0.2.10/bank/verify" type="button">IP address + HTTP</button>
+<button class="secondary" data-sample="https://google.com@evil.example.invalid/reset" type="button">@ credential trick</button>
+<button class="secondary" data-sample="https://www.wikipedia.org" type="button">Safe example: Wikipedia</button>
+</div>
+</section>
+
+<section class="card">
+<h2>2. Visual URL Anatomy</h2>
+<div class="anatomy" id="anatomy">Your URL components will appear here.</div>
+<div class="details">
+<div class="detail"><small>Protocol</small><span id="protocol">—</span></div>
+<div class="detail"><small>Subdomain</small><span id="subdomain">—</span></div>
+<div class="detail"><small>Hostname</small><span id="hostname">—</span></div>
+<div class="detail"><small>Path</small><span id="path">—</span></div>
+<div class="detail"><small>Query string</small><span id="query">—</span></div>
+</div>
+</section>
+
+<div class="columns">
+<section class="card">
+<h2>3. Risk Score &amp; Verdict</h2>
+<div class="scoreline"><span class="note">Heuristic warning score</span><strong class="score" id="score">— / 100</strong></div>
+<div class="meter"><div class="fill" id="meterFill"></div></div>
+<div class="verdict" id="verdict">Inspect a URL to see its assessment.</div>
+<p class="note">Educational heuristic only. This tool does not check live reputation, website content, certificates, or threat feeds. A low score does not prove a URL is safe.</p>
+</section>
+<section class="card">
+<h2>4. Detected Signals</h2>
+<ul id="findings"><li class="note">No analysis yet.</li></ul>
+</section>
+</div>
+</main>
+<footer>Educational project · URL inspection runs locally · Do not enter passwords or sensitive information</footer>
+
+<script>
+"use strict";
+(function () {
+  const byId = (id) => document.getElementById(id);
+  const input = byId("urlInput");
+  const status = byId("status");
+  const findingsList = byId("findings");
+
+  const suspiciousTlds = [".xyz", ".top", ".click", ".gq", ".tk", ".ml", ".cf"];
+  const brandTerms = ["paypal", "google", "microsoft", "apple", "amazon", "netflix", "bank", "secure", "login", "verify", "update", "account", "support"];
+  const multiPartSuffixes = new Set(["co.uk","org.uk","ac.uk","com.au","net.au","org.au","co.in","firm.in","net.in","org.in","com.br","com.cn","com.sg","co.jp","co.nz"]);
+
+  function setStatus(message) { status.textContent = message; }
+
+  function parseInput(raw) {
+    let value = String(raw || "").trim();
+    if (!value) throw new Error("Enter a URL first.");
+    if (!/^[a-z][a-z0-9+.-]*:\/\//i.test(value)) value = "https://" + value;
+    let parsed;
+    try { parsed = new URL(value); }
+    catch (_) { throw new Error("That URL could not be parsed. Check its spelling and try again."); }
+    if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
+      throw new Error("Only HTTP and HTTPS URLs are supported.");
+    }
+    if (!parsed.hostname) throw new Error("The URL has no hostname.");
+    return parsed;
+  }
+
+  function getHostParts(host) {
+    const lower = host.toLowerCase();
+    const isIPv4 = /^(?:(?:25[0-5]|2[0-4]\d|1?\d?\d)\.){3}(?:25[0-5]|2[0-4]\d|1?\d?\d)$/.test(lower);
+    const isIPv6 = lower.includes(":");
+    if (isIPv4 || isIPv6 || lower === "localhost") return {sub:"", registered:lower, ip:isIPv4 || isIPv6};
+    const labels = lower.split(".");
+    if (labels.length < 2) return {sub:"", registered:lower, ip:false};
+    const lastTwo = labels.slice(-2).join(".");
+    const suffixCount = multiPartSuffixes.has(lastTwo) ? 3 : 2;
+    if (labels.length <= suffixCount) return {sub:"", registered:lower, ip:false};
+    return {sub:labels.slice(0, -suffixCount).join("."), registered:labels.slice(-suffixCount).join("."), ip:false};
+  }
+
+  function showError(message) {
+    byId("anatomy").textContent = message;
+    ["protocol","subdomain","hostname","path","query"].forEach(id => byId(id).textContent = "—");
+    byId("score").textContent = "— / 100";
+    byId("meterFill").style.width = "0%";
+    byId("meterFill").style.background = "var(--green)";
+    byId("verdict").className = "verdict bad";
+    byId("verdict").textContent = "Unable to inspect this input.";
+    findingsList.replaceChildren();
+    const li = document.createElement("li");
+    li.className = "note";
+    li.textContent = message;
+    findingsList.append(li);
+    setStatus(message);
+  }
+
+  function analyze(raw) {
+    let url;
+    try { url = parseInput(raw); }
+    catch (error) { showError(error.message); return; }
+
+    const hostParts = getHostParts(url.hostname);
+    byId("protocol").textContent = url.protocol.slice(0, -1).toUpperCase();
+    byId("subdomain").textContent = hostParts.sub || "(none)";
+    byId("hostname").textContent = url.hostname;
+    byId("path").textContent = url.pathname || "/";
+    byId("query").textContent = url.search || "(none)";
+
+    const anatomy = byId("anatomy");
+    anatomy.replaceChildren();
+    const segments = [
+      [url.protocol + "//", "scheme"],
+      [hostParts.sub ? hostParts.sub + "." : "", "sub"],
+      [hostParts.registered, "domain"],
+      [url.port ? ":" + url.port : "", "domain"],
+      [url.pathname || "/", "path"],
+      [url.search, "query"],
+      [url.hash, "query"]
+    ];
+    segments.forEach(([text, cls]) => {
+      if (!text) return;
+      const span = document.createElement("span");
+      span.className = "segment " + cls;
+      span.textContent = text;
+      anatomy.append(span);
+    });
+
+    let score = 0;
+    const findings = [];
+    function add(points, level, title, detail) {
+      score += points;
+      findings.push({level, title, detail});
+    }
+
+    if (url.protocol === "http:") {
+      add(20,"medium","Unencrypted HTTP","This URL uses HTTP. HTTPS is preferable, but HTTPS alone does not prove a site is legitimate.");
+    } else {
+      findings.push({level:"low",title:"HTTPS is used",detail:"HTTPS encrypts the connection; it does not prove the website is trustworthy."});
+    }
+    if (hostParts.ip) add(30,"high","IP address used as host","The URL uses a numeric IP address instead of a typical domain name.");
+    if (url.username || url.password) add(35,"high","User-info before @","Text before @ can make a URL appear to belong to a different site. The actual hostname is shown above.");
+    const suspiciousBrandSub = brandTerms.filter(term => hostParts.sub.toLowerCase().includes(term));
+    if (suspiciousBrandSub.length) add(25,"high","Brand or login wording in subdomain","The subdomain contains: " + suspiciousBrandSub.join(", ") + ". Check the registered domain carefully.");
+    const lowerHost = url.hostname.toLowerCase();
+    const tld = suspiciousTlds.find(suffix => lowerHost.endsWith(suffix));
+    if (tld) add(15,"medium","TLD worth checking","The hostname ends in " + tld + ". A TLD by itself is not proof of phishing.");
+    if (/(^|[.-])(rnicrosoft|paypa1|g00gle|app1e|arnazon)([.-]|$)/i.test(lowerHost)) {
+      add(30,"high","Possible lookalike spelling","The hostname contains a character-substitution pattern sometimes used in lookalike domains.");
+    }
+    if (/[?&](redirect|url|next|goto|return|continue)=/i.test(url.search)) {
+      add(15,"medium","Redirect-style parameter","A query parameter appears to specify another destination. Inspect it carefully.");
+    }
+    if (lowerHost.split(".").some(label => label.startsWith("xn--")) || /[^\x00-\x7F]/.test(url.hostname)) {
+      add(25,"high","Internationalized hostname","The hostname contains non-ASCII or punycode labels. Check for lookalike characters.");
+    }
+    if (String(raw).trim().length > 100) add(10,"medium","Unusually long URL","Long URLs can obscure the destination. Length alone does not mean a URL is malicious.");
+
+    score = Math.max(0, Math.min(100, score));
+    byId("score").textContent = score + " / 100";
+    byId("meterFill").style.width = score + "%";
+    const verdict = byId("verdict");
+    if (score >= 60) {
+      byId("meterFill").style.background = "var(--red)";
+      verdict.className = "verdict bad";
+      verdict.textContent = "High warning score. Do not enter information unless you independently verify the destination.";
+    } else if (score >= 25) {
+      byId("meterFill").style.background = "var(--yellow)";
+      verdict.className = "verdict warn";
+      verdict.textContent = "Some warning signs were found. Verify the hostname using a trusted source.";
+    } else {
+      byId("meterFill").style.background = "var(--green)";
+      verdict.className = "verdict good";
+      verdict.textContent = "Few warning signs detected by these simple rules. This is not a safety guarantee.";
+    }
+
+    findingsList.replaceChildren();
+    findings.forEach(item => {
+      const li = document.createElement("li");
+      li.className = "finding " + item.level;
+      const strong = document.createElement("strong");
+      strong.textContent = item.title;
+      const span = document.createElement("span");
+      span.textContent = item.detail;
+      li.append(strong, span);
+      findingsList.append(li);
+    });
+    setStatus("Analysis complete for " + url.hostname + ".");
+  }
+
+  byId("analyzeBtn").addEventListener("click", () => analyze(input.value));
+  input.addEventListener("keydown", event => {
+    if (event.key === "Enter") analyze(input.value);
+  });
+
+  document.querySelectorAll("[data-sample]").forEach(button => {
+    button.addEventListener("click", () => {
+      input.value = button.getAttribute("data-sample");
+      analyze(input.value);
+    });
+  });
+
+  const fallback = byId("pasteFallback");
+  byId("pasteBtn").addEventListener("click", async () => {
+    if (navigator.clipboard && typeof navigator.clipboard.readText === "function") {
+      try {
+        const clip = await navigator.clipboard.readText();
+        if (clip.trim()) {
+          input.value = clip.trim();
+          analyze(input.value);
+          return;
+        }
+        setStatus("Clipboard is empty. Paste into the fallback box below.");
+      } catch (_) {
+        setStatus("Browser blocked automatic clipboard access. Paste into the box below.");
+      }
+    } else {
+      setStatus("Automatic clipboard access is unavailable here. Paste into the box below.");
+    }
+    fallback.classList.add("visible");
+    byId("pasteText").focus();
+  });
+
+  byId("usePastedBtn").addEventListener("click", () => {
+    const pasted = byId("pasteText").value.trim();
+    if (!pasted) {
+      setStatus("Paste a URL into the box first.");
+      byId("pasteText").focus();
+      return;
+    }
+    input.value = pasted;
+    fallback.classList.remove("visible");
+    analyze(pasted);
+  });
+  byId("closePasteBtn").addEventListener("click", () => {
+    fallback.classList.remove("visible");
+    setStatus("Paste panel closed.");
+  });
+
+  // Handle a normal user-initiated paste directly into the URL input too.
+  input.addEventListener("paste", event => {
+    const pasted = event.clipboardData && event.clipboardData.getData("text");
+    if (pasted) {
+      event.preventDefault();
+      input.value = pasted.trim();
+      analyze(input.value);
+    }
+  });
+
+  setStatus("Ready. Choose a sample URL or enter one above.");
+})();
+</script>
+</body>
+</html>
