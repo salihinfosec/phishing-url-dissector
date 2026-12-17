@@ -152,6 +152,16 @@
       color: #0b1120;
     }
 
+    .btn-select {
+      background: var(--surface-alt);
+      color: var(--accent);
+      border-color: rgba(56, 189, 248, 0.45);
+    }
+
+    .btn-select:hover {
+      border-color: var(--accent);
+    }
+
     .btn-secondary {
       background: var(--surface-alt);
       color: var(--text);
@@ -307,15 +317,16 @@
       <label for="urlInput">Target URL</label>
       <div class="input-row">
         <input type="text" id="urlInput" value="https://paypal.com.security-verify-login.xyz/account/update?redirect=http://evil-host.net" placeholder="https://example.com/..." />
-        <button class="btn-primary" id="inspectBtn">Dissect URL</button>
+        <button type="button" class="btn-select" id="selectBtn">Select Input</button>
+        <button type="button" class="btn-primary" id="inspectBtn">Dissect URL</button>
       </div>
 
       <div class="presets">
-        <button class="btn-secondary" data-url="https://github.com/login">Safe: GitHub Login</button>
-        <button class="btn-secondary" data-url="https://paypal.com.security-verify-login.xyz/account/update?redirect=http://evil-host.net">Trap: Fake Subdomain + Redirect</button>
-        <button class="btn-secondary" data-url="http://192.168.1.45/bank/verify-otp.php">Trap: Raw IP + HTTP</button>
-        <button class="btn-secondary" data-url="https://secure-login@rnicrosoft-support.top/reset?user=victim">Trap: @ Credential Trick + Lookalike</button>
-        <button class="btn-secondary" data-url="https://www.google.com/search?q=cybersecurity">Safe: Standard Search</button>
+        <button type="button" class="btn-secondary" data-url="https://github.com/login">Safe: GitHub Login</button>
+        <button type="button" class="btn-secondary" data-url="https://paypal.com.security-verify-login.xyz/account/update?redirect=http://evil-host.net">Trap: Fake Subdomain + Redirect</button>
+        <button type="button" class="btn-secondary" data-url="http://192.168.1.45/bank/verify-otp.php">Trap: Raw IP + HTTP</button>
+        <button type="button" class="btn-secondary" data-url="https://secure-login@rnicrosoft-support.top/reset?user=victim">Trap: @ Credential Trick + Lookalike</button>
+        <button type="button" class="btn-secondary" data-url="https://www.google.com/search?q=cybersecurity">Safe: Standard Search</button>
       </div>
     </section>
 
@@ -376,6 +387,7 @@
     const BRAND_KEYWORDS = ["paypal", "google", "microsoft", "apple", "amazon", "netflix", "bank", "secure", "login", "verify", "update", "account", "otp", "password", "support"];
 
     const urlInput = document.getElementById("urlInput");
+    const selectBtn = document.getElementById("selectBtn");
     const inspectBtn = document.getElementById("inspectBtn");
     const anatomyBox = document.getElementById("anatomyBox");
     const partScheme = document.getElementById("partScheme");
@@ -389,7 +401,7 @@
     const findingsList = document.getElementById("findingsList");
 
     function escapeHtml(str) {
-      return str
+      return String(str)
         .replace(/&/g, "&")
         .replace(/</g, "<")
         .replace(/>/g, ">")
@@ -425,7 +437,6 @@
       const { sub, domain, isIP } = splitHost(parsed.hostname);
       const userInfo = parsed.username ? `${parsed.username}${parsed.password ? ":" + parsed.password : ""}@` : "";
 
-      // Render highlighted anatomy
       let html = `<span class="seg seg-scheme">${escapeHtml(parsed.protocol)}//</span>`;
       if (userInfo) {
         html += `<span class="seg seg-query" title="Credential prefix trick">${escapeHtml(userInfo)}</span>`;
@@ -451,7 +462,6 @@
       partPath.textContent = parsed.pathname || "/";
       partQuery.textContent = parsed.search || "(none)";
 
-      // Risk Scoring
       let score = 0;
       const findings = [];
 
@@ -532,10 +542,16 @@
       `).join("");
     }
 
+    selectBtn.addEventListener("click", () => {
+      urlInput.focus();
+      urlInput.select();
+    });
+
     inspectBtn.addEventListener("click", () => analyzeUrl(urlInput.value));
     urlInput.addEventListener("keydown", e => {
       if (e.key === "Enter") analyzeUrl(urlInput.value);
     });
+
     document.querySelectorAll(".presets button").forEach(btn => {
       btn.addEventListener("click", () => {
         urlInput.value = btn.dataset.url;
