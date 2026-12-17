@@ -316,7 +316,7 @@
       <h2>1. Inspect a URL <span class="badge">Live Client-Side Parser</span></h2>
       <label for="urlInput">Target URL</label>
       <div class="input-row">
-        <input type="text" id="urlInput" value="https://paypal.com.security-verify-login.xyz/account/update?redirect=http://evil-host.net" placeholder="https://example.com/..." />
+        <input type="text" id="urlInput" value="https://www.drawnames.in/t/14w2vhw" placeholder="https://example.com/..." />
         <button type="button" class="btn-select" id="selectBtn">Select Input</button>
         <button type="button" class="btn-primary" id="inspectBtn">Dissect URL</button>
       </div>
@@ -383,183 +383,241 @@
   </footer>
 
   <script>
-    const SUSPICIOUS_TLDS = [".xyz", ".top", ".click", ".gq", ".tk", ".ml", ".cf", ".zip", ".mov", ".rest", ".support"];
-    const BRAND_KEYWORDS = ["paypal", "google", "microsoft", "apple", "amazon", "netflix", "bank", "secure", "login", "verify", "update", "account", "otp", "password", "support"];
+    (function () {
+      const SUSPICIOUS_TLDS = [".xyz", ".top", ".click", ".gq", ".tk", ".ml", ".cf", ".zip", ".mov", ".rest", ".support"];
+      const BRAND_KEYWORDS = ["paypal", "google", "microsoft", "apple", "amazon", "netflix", "bank", "secure", "login", "verify", "update", "account", "otp", "password", "support"];
 
-    const urlInput = document.getElementById("urlInput");
-    const selectBtn = document.getElementById("selectBtn");
-    const inspectBtn = document.getElementById("inspectBtn");
-    const anatomyBox = document.getElementById("anatomyBox");
-    const partScheme = document.getElementById("partScheme");
-    const partSub = document.getElementById("partSub");
-    const partDomain = document.getElementById("partDomain");
-    const partPath = document.getElementById("partPath");
-    const partQuery = document.getElementById("partQuery");
-    const riskScoreText = document.getElementById("riskScoreText");
-    const riskMeter = document.getElementById("riskMeter");
-    const verdictBanner = document.getElementById("verdictBanner");
-    const findingsList = document.getElementById("findingsList");
+      const urlInput = document.getElementById("urlInput");
+      const selectBtn = document.getElementById("selectBtn");
+      const inspectBtn = document.getElementById("inspectBtn");
+      const anatomyBox = document.getElementById("anatomyBox");
+      const partScheme = document.getElementById("partScheme");
+      const partSub = document.getElementById("partSub");
+      const partDomain = document.getElementById("partDomain");
+      const partPath = document.getElementById("partPath");
+      const partQuery = document.getElementById("partQuery");
+      const riskScoreText = document.getElementById("riskScoreText");
+      const riskMeter = document.getElementById("riskMeter");
+      const verdictBanner = document.getElementById("verdictBanner");
+      const findingsList = document.getElementById("findingsList");
 
-    function escapeHtml(str) {
-      return String(str)
-        .replace(/&/g, "&")
-        .replace(/</g, "<")
-        .replace(/>/g, ">")
-        .replace(/"/g, """);
-    }
-
-    function splitHost(hostname) {
-      const isIPv4 = /^(?:\d{1,3}\.){3}\d{1,3}$/.test(hostname);
-      if (isIPv4) return { sub: "", domain: hostname, isIP: true };
-
-      const parts = hostname.split(".");
-      if (parts.length <= 2) {
-        return { sub: "", domain: hostname, isIP: false };
-      }
-      const domain = parts.slice(-2).join(".");
-      const sub = parts.slice(0, -2).join(".");
-      return { sub, domain, isIP: false };
-    }
-
-    function analyzeUrl(raw) {
-      const trimmed = raw.trim();
-      if (!trimmed) return;
-
-      let parsed;
-      try {
-        parsed = new URL(trimmed.includes("://") ? trimmed : `http://${trimmed}`);
-      } catch {
-        anatomyBox.innerHTML = `<span style="color: var(--danger);">Invalid URL format. Try including https:// or a valid domain.</span>`;
-        findingsList.innerHTML = "";
-        return;
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, "&")
+          .replace(/</g, "<")
+          .replace(/>/g, ">")
+          .replace(/"/g, """);
       }
 
-      const { sub, domain, isIP } = splitHost(parsed.hostname);
-      const userInfo = parsed.username ? `${parsed.username}${parsed.password ? ":" + parsed.password : ""}@` : "";
+      function splitHost(hostname) {
+        const isIPv4 = /^(?:\d{1,3}\.){3}\d{1,3}$/.test(hostname);
+        if (isIPv4) return { sub: "", domain: hostname, isIP: true };
 
-      let html = `<span class="seg seg-scheme">${escapeHtml(parsed.protocol)}//</span>`;
-      if (userInfo) {
-        html += `<span class="seg seg-query" title="Credential prefix trick">${escapeHtml(userInfo)}</span>`;
-      }
-      if (sub) {
-        html += `<span class="seg seg-sub">${escapeHtml(sub)}.</span>`;
-      }
-      html += `<span class="seg seg-domain">${escapeHtml(domain)}</span>`;
-      if (parsed.port) {
-        html += `<span class="seg seg-domain">:${escapeHtml(parsed.port)}</span>`;
-      }
-      if (parsed.pathname && parsed.pathname !== "/") {
-        html += `<span class="seg seg-path">${escapeHtml(parsed.pathname)}</span>`;
-      }
-      if (parsed.search) {
-        html += `<span class="seg seg-query">${escapeHtml(parsed.search)}</span>`;
-      }
-      anatomyBox.innerHTML = html;
-
-      partScheme.textContent = parsed.protocol.replace(":", "").toUpperCase();
-      partSub.textContent = sub || "(none)";
-      partDomain.textContent = domain;
-      partPath.textContent = parsed.pathname || "/";
-      partQuery.textContent = parsed.search || "(none)";
-
-      let score = 0;
-      const findings = [];
-
-      if (parsed.protocol === "http:") {
-        score += 20;
-        findings.push({ level: "med", title: "Unencrypted HTTP", desc: "Uses HTTP instead of HTTPS. Legitimate login and banking sites require encrypted HTTPS connections." });
-      } else {
-        findings.push({ level: "low", title: "HTTPS Encrypted", desc: "Connection uses TLS/HTTPS — remember that scammers also get free HTTPS certificates, so always check the domain." });
+        const parts = hostname.split(".");
+        if (parts.length <= 2) {
+          return { sub: "", domain: hostname, isIP: false };
+        }
+        const domain = parts.slice(-2).join(".");
+        const sub = parts.slice(0, -2).join(".");
+        return { sub, domain, isIP: false };
       }
 
-      if (isIP) {
-        score += 35;
-        findings.push({ level: "high", title: "Raw IP Address Used", desc: "The host is a numeric IP instead of a domain name. Very common in phishing kits and temporary servers." });
+      function hasNonAscii(str) {
+        for (let i = 0; i < str.length; i++) {
+          if (str.charCodeAt(i) > 127) return true;
+        }
+        return false;
       }
 
-      if (userInfo) {
-        score += 35;
-        findings.push({ level: "high", title: "@ Symbol Credential Trick", desc: `Everything before "@" (${userInfo}) is ignored by the browser when connecting. The real destination is ${domain}.` });
+      function analyzeUrl(raw) {
+        const trimmed = raw.trim();
+        if (!trimmed) return;
+
+        let parsed;
+        try {
+          parsed = new URL(trimmed.includes("://") ? trimmed : "http://" + trimmed);
+        } catch (err) {
+          anatomyBox.innerHTML = '<span style="color: var(--danger);">Invalid URL format. Try including https:// or a valid domain.</span>';
+          findingsList.innerHTML = "";
+          return;
+        }
+
+        const hostInfo = splitHost(parsed.hostname);
+        const sub = hostInfo.sub;
+        const domain = hostInfo.domain;
+        const isIP = hostInfo.isIP;
+        const userInfo = parsed.username ? (parsed.username + (parsed.password ? ":" + parsed.password : "") + "@") : "";
+
+        let html = '<span class="seg seg-scheme">' + escapeHtml(parsed.protocol) + "//</span>";
+        if (userInfo) {
+          html += '<span class="seg seg-query" title="Credential prefix trick">' + escapeHtml(userInfo) + "</span>";
+        }
+        if (sub) {
+          html += '<span class="seg seg-sub">' + escapeHtml(sub) + ".</span>";
+        }
+        html += '<span class="seg seg-domain">' + escapeHtml(domain) + "</span>";
+        if (parsed.port) {
+          html += '<span class="seg seg-domain">:' + escapeHtml(parsed.port) + "</span>";
+        }
+        if (parsed.pathname && parsed.pathname !== "/") {
+          html += '<span class="seg seg-path">' + escapeHtml(parsed.pathname) + "</span>";
+        }
+        if (parsed.search) {
+          html += '<span class="seg seg-query">' + escapeHtml(parsed.search) + "</span>";
+        }
+        anatomyBox.innerHTML = html;
+
+        partScheme.textContent = parsed.protocol.replace(":", "").toUpperCase();
+        partSub.textContent = sub || "(none)";
+        partDomain.textContent = domain;
+        partPath.textContent = parsed.pathname || "/";
+        partQuery.textContent = parsed.search || "(none)";
+
+        let score = 0;
+        const findings = [];
+
+        if (parsed.protocol === "http:") {
+          score += 20;
+          findings.push({
+            level: "med",
+            title: "Unencrypted HTTP",
+            desc: "Uses HTTP instead of HTTPS. Legitimate login and banking sites require encrypted HTTPS connections."
+          });
+        } else {
+          findings.push({
+            level: "low",
+            title: "HTTPS Encrypted",
+            desc: "Connection uses TLS/HTTPS — remember that scammers also get free HTTPS certificates, so always check the domain."
+          });
+        }
+
+        if (isIP) {
+          score += 35;
+          findings.push({
+            level: "high",
+            title: "Raw IP Address Used",
+            desc: "The host is a numeric IP instead of a domain name. Very common in phishing kits and temporary servers."
+          });
+        }
+
+        if (userInfo) {
+          score += 35;
+          findings.push({
+            level: "high",
+            title: "@ Symbol Credential Trick",
+            desc: 'Everything before "@" (' + userInfo + ") is ignored by the browser when connecting. The real destination is " + domain + "."
+          });
+        }
+
+        const subLower = sub.toLowerCase();
+        const matchedSubBrands = BRAND_KEYWORDS.filter(function (b) {
+          return subLower.indexOf(b) !== -1;
+        });
+        if (matchedSubBrands.length > 0) {
+          score += 30;
+          findings.push({
+            level: "high",
+            title: "Misleading Brand in Subdomain",
+            desc: 'Found "' + matchedSubBrands.join(", ") + '" inside the subdomain while the real owner is "' + domain + '".'
+          });
+        }
+
+        const lowerDomain = domain.toLowerCase();
+        const tldMatch = SUSPICIOUS_TLDS.find(function (tld) {
+          return lowerDomain.endsWith(tld);
+        });
+        if (tldMatch) {
+          score += 20;
+          findings.push({
+            level: "med",
+            title: "High-Abuse TLD (" + tldMatch + ")",
+            desc: 'The "' + tldMatch + '" extension is inexpensive and frequently abused for short-lived phishing campaigns.'
+          });
+        }
+
+        if (/rnicrosoft|paypa1|g00gle|app1e|arnazon/.test(lowerDomain)) {
+          score += 35;
+          findings.push({
+            level: "high",
+            title: "Lookalike / Homoglyph Spelling",
+            desc: 'The domain "' + domain + '" mimics a trusted brand by swapping characters (like "rn" for "m", or "1" for "l").'
+          });
+        }
+
+        if (/redirect=|url=|next=|goto=/i.test(parsed.search)) {
+          score += 20;
+          findings.push({
+            level: "med",
+            title: "Possible Open Redirect Parameter",
+            desc: "The query string contains a redirect parameter that could bounce victims to another malicious site."
+          });
+        }
+
+        if (hasNonAscii(parsed.hostname) || parsed.hostname.indexOf("xn--") !== -1) {
+          score += 30;
+          findings.push({
+            level: "high",
+            title: "Punycode / Non-ASCII Characters",
+            desc: "Contains internationalized characters that can visually impersonate English letters (IDN homograph attack)."
+          });
+        }
+
+        if (trimmed.length > 85) {
+          score += 10;
+          findings.push({
+            level: "med",
+            title: "Unusually Long URL",
+            desc: "Attackers often pad URLs with extra subdomains or parameters to hide the real domain on mobile screens."
+          });
+        }
+
+        score = Math.min(100, score);
+        riskScoreText.textContent = score + " / 100";
+        riskMeter.style.width = score + "%";
+
+        if (score >= 60) {
+          riskMeter.style.background = "var(--danger)";
+          verdictBanner.className = "status-banner status-danger";
+          verdictBanner.innerHTML = "<strong>High Risk — Likely Phishing Trap!</strong> Do not enter credentials or click through without verifying independently.";
+        } else if (score >= 25) {
+          riskMeter.style.background = "var(--warning)";
+          verdictBanner.className = "status-banner status-warning";
+          verdictBanner.innerHTML = "<strong>Suspicious — Verify Carefully.</strong> Double-check the registered domain (<code>" + escapeHtml(domain) + "</code>) before trusting this link.";
+        } else {
+          riskMeter.style.background = "var(--success)";
+          verdictBanner.className = "status-banner status-success";
+          verdictBanner.innerHTML = "<strong>Low Risk.</strong> No major phishing tricks detected by static rules, though always stay alert for spoofed pages.";
+        }
+
+        findingsList.innerHTML = findings.map(function (f) {
+          return '<li class="finding ' + f.level + '"><strong>' + escapeHtml(f.title) + "</strong><span>" + escapeHtml(f.desc) + "</span></li>";
+        }).join("");
       }
 
-      const subLower = sub.toLowerCase();
-      const matchedSubBrands = BRAND_KEYWORDS.filter(b => subLower.includes(b));
-      if (matchedSubBrands.length > 0) {
-        score += 30;
-        findings.push({ level: "high", title: "Misleading Brand in Subdomain", desc: `Found "${matchedSubBrands.join(", ")}" inside the subdomain while the real owner is "${domain}".` });
-      }
+      selectBtn.addEventListener("click", function () {
+        urlInput.focus();
+        urlInput.select();
+      });
 
-      const tldMatch = SUSPICIOUS_TLDS.find(tld => domain.toLowerCase().endsWith(tld));
-      if (tldMatch) {
-        score += 20;
-        findings.push({ level: "med", title: `High-Abuse TLD (${tldMatch})`, desc: `The "${tldMatch}" extension is inexpensive and frequently abused for short-lived phishing campaigns.` });
-      }
-
-      const lowerDomain = domain.toLowerCase();
-      if (/rnicrosoft|paypa1|g00gle|app1e|arnazon/.test(lowerDomain)) {
-        score += 35;
-        findings.push({ level: "high", title: "Lookalike / Homoglyph Spelling", desc: `The domain "${domain}" mimics a trusted brand by swapping characters (like "rn" for "m", or "1" for "l").` });
-      }
-
-      if (/redirect=|url=|next=|goto=/i.test(parsed.search)) {
-        score += 20;
-        findings.push({ level: "med", title: "Possible Open Redirect Parameter", desc: "The query string contains a redirect parameter that could bounce victims to another malicious site." });
-      }
-
-      if (/^[\x00-\x7F]*$/.test(parsed.hostname) === false || parsed.hostname.includes("xn--")) {
-        score += 30;
-        findings.push({ level: "high", title: "Punycode / Non-ASCII Characters", desc: "Contains internationalized characters that can visually impersonate English letters (IDN homograph attack)." });
-      }
-
-      if (trimmed.length > 85) {
-        score += 10;
-        findings.push({ level: "med", title: "Unusually Long URL", desc: "Attackers often pad URLs with extra subdomains or parameters to hide the real domain on mobile screens." });
-      }
-
-      score = Math.min(100, score);
-      riskScoreText.textContent = `${score} / 100`;
-      riskMeter.style.width = `${score}%`;
-
-      if (score >= 60) {
-        riskMeter.style.background = "var(--danger)";
-        verdictBanner.className = "status-banner status-danger";
-        verdictBanner.innerHTML = `<strong>High Risk — Likely Phishing Trap!</strong> Do not enter credentials or click through without verifying independently.`;
-      } else if (score >= 25) {
-        riskMeter.style.background = "var(--warning)";
-        verdictBanner.className = "status-banner status-warning";
-        verdictBanner.innerHTML = `<strong>Suspicious — Verify Carefully.</strong> Double-check the registered domain (<code>${escapeHtml(domain)}</code>) before trusting this link.`;
-      } else {
-        riskMeter.style.background = "var(--success)";
-        verdictBanner.className = "status-banner status-success";
-        verdictBanner.innerHTML = `<strong>Low Risk.</strong> No major phishing tricks detected by static rules, though always stay alert for spoofed pages.`;
-      }
-
-      findingsList.innerHTML = findings.map(f => `
-        <li class="finding ${f.level}">
-          <strong>${escapeHtml(f.title)}</strong>
-          <span>${escapeHtml(f.desc)}</span>
-        </li>
-      `).join("");
-    }
-
-    selectBtn.addEventListener("click", () => {
-      urlInput.focus();
-      urlInput.select();
-    });
-
-    inspectBtn.addEventListener("click", () => analyzeUrl(urlInput.value));
-    urlInput.addEventListener("keydown", e => {
-      if (e.key === "Enter") analyzeUrl(urlInput.value);
-    });
-
-    document.querySelectorAll(".presets button").forEach(btn => {
-      btn.addEventListener("click", () => {
-        urlInput.value = btn.dataset.url;
+      inspectBtn.addEventListener("click", function () {
         analyzeUrl(urlInput.value);
       });
-    });
 
-    analyzeUrl(urlInput.value);
+      urlInput.addEventListener("keydown", function (e) {
+        if (e.key === "Enter") {
+          analyzeUrl(urlInput.value);
+        }
+      });
+
+      document.querySelectorAll(".presets button").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          urlInput.value = btn.dataset.url;
+          analyzeUrl(urlInput.value);
+        });
+      });
+
+      analyzeUrl(urlInput.value);
+    })();
   </script>
 </body>
 </html>
